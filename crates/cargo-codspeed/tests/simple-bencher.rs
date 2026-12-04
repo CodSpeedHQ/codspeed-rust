@@ -82,3 +82,48 @@ fn test_simple_cargo_bench_no_run() {
         .success();
     teardown(dir);
 }
+
+#[test]
+fn test_bencher_walltime_filtered_run_reports_result() {
+    let dir = setup(DIR, Project::Simple);
+    let suite = "another_bencher_example";
+    let profile_folder = std::path::Path::new(&dir).join("profile");
+    cargo_codspeed(&dir)
+        .args(["build", "-m", "walltime", "--bench", suite])
+        .assert()
+        .success();
+    cargo_codspeed(&dir)
+        .env("CODSPEED_ENV", "1")
+        .env("CODSPEED_PROFILE_FOLDER", &profile_folder)
+        .args([
+            "run", "-m", "walltime", "--bench", suite, "--", "--exact", "a",
+        ])
+        .args([
+            "--sample-size",
+            "10",
+            "--warm-up-time",
+            "0.05",
+            "--measurement-time",
+            "0.1",
+        ])
+        .assert()
+        .success();
+
+    let results_dir = profile_folder.join("results");
+    let entries: Vec<_> = std::fs::read_dir(&results_dir)
+        .unwrap()
+        .map(|entry| entry.unwrap().path())
+        .collect();
+    assert_eq!(entries.len(), 1, "expected one results file: {entries:?}");
+    let results: serde_json::Value =
+        serde_json::from_reader(std::fs::File::open(&entries[0]).unwrap()).unwrap();
+    let benchmarks = results["benchmarks"].as_array().unwrap();
+    assert_eq!(benchmarks.len(), 1, "expected only `a`: {benchmarks:?}");
+    let uri = benchmarks[0]["uri"].as_str().unwrap();
+    assert!(
+        uri.ends_with("benches/another_bencher_example.rs::a"),
+        "unexpected uri: {uri}"
+    );
+    assert!(benchmarks[0]["stats"]["rounds"].as_u64().unwrap() > 0);
+    teardown(dir);
+}

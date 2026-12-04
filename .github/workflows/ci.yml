@@ -204,6 +204,8 @@ jobs:
     strategy:
       matrix:
         include:
+          - package: codspeed-bencher-compat
+            bench: bencher_example
           - package: codspeed-divan-compat
           - package: codspeed-divan-compat-examples
           - package: codspeed-criterion-compat

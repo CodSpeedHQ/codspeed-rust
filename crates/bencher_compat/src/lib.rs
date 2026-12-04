@@ -1,7 +1,7 @@
 #[cfg(feature = "telemetry")]
 pub use codspeed::telemetry;
 
-#[cfg(not(codspeed))]
+#[cfg(not(any(codspeed, codspeed_build)))]
 mod compat_bencher {
     pub use bencher::*;
 }
@@ -14,6 +14,10 @@ mod compat_bencher {
     mod compat;
     pub use compat::*;
 }
+
+#[cfg(all(codspeed_build, not(codspeed)))]
+#[path = "walltime.rs"]
+mod compat_bencher;
 
 pub use compat_bencher::*;
 
