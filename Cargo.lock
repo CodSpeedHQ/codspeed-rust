@@ -539,6 +539,7 @@ version = "6.1.0"
 dependencies = [
  "bencher",
  "codspeed",
+ "codspeed-criterion-compat-walltime",
  "log",
  "tracing",
 ]

@@ -21,6 +21,9 @@ keywords = ["codspeed", "benchmark", "bencher"]
 bencher = "0.1.5"
 codspeed = { path = "../codspeed", version = "=6.1.0" }
 
+[target.'cfg(all(codspeed_build, not(codspeed)))'.dependencies]
+criterion = { package = "codspeed-criterion-compat-walltime", path = "../criterion_compat/criterion_fork", version = "=6.1.0", default-features = false }
+
 [features]
 # Export the `tracing` spans and events of benchmarks over OTLP to `CODSPEED_OTEL_ENDPOINT`
 telemetry = ["codspeed/telemetry"]
