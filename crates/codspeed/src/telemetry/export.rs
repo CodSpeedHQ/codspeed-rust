@@ -4,7 +4,7 @@ use opentelemetry::trace::TracerProvider as _;
 use opentelemetry_appender_tracing::layer::OpenTelemetryTracingBridge;
 use opentelemetry_otlp::{LogExporter, SpanExporter, WithExportConfig};
 use opentelemetry_sdk::logs::{BatchLogProcessor, SdkLoggerProvider};
-use opentelemetry_sdk::trace::{BatchSpanProcessor, SdkTracerProvider};
+use opentelemetry_sdk::trace::{BatchSpanProcessor, Sampler, SdkTracerProvider};
 use opentelemetry_sdk::Resource;
 use tracing::level_filters::LevelFilter;
 use tracing::Subscriber;
@@ -196,6 +196,9 @@ fn build_providers() -> Option<Providers> {
         .build();
     Some(Providers {
         tracer: SdkTracerProvider::builder()
+            // Without a sampler, the SDK reads it from `OTEL_TRACES_SAMPLER`, which the environment
+            // may set for another service: a ratio sampler then drops the spans of most benchmarks.
+            .with_sampler(Sampler::AlwaysOn)
             .with_span_processor(WarmupFilter(span_processor))
             .with_resource(resource.clone())
             .build(),
