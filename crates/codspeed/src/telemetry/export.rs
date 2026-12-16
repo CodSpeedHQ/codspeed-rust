@@ -13,6 +13,7 @@ use tracing_subscriber::filter::{filter_fn, FilterExt};
 use tracing_subscriber::layer::SubscriberExt;
 use tracing_subscriber::{registry::LookupSpan, EnvFilter, Layer};
 
+use super::diagnostics::StderrLayer;
 use super::monotonic::{MonotonicTimeProcessor, MonotonicTimestampLayer};
 use super::warmup::{self, warm_up, WarmupFilter};
 
@@ -34,12 +35,21 @@ const EXPORT_BATCH_SIZE: usize = 4_096;
 
 /// Spans emitted by the exporter itself would be exported in turn, in an endless loop.
 ///
-/// The OpenTelemetry crates suppress their own, but not those of the HTTP stack under the
+/// The OpenTelemetry crates suppress their own spans, but not those of the HTTP stack under the
 /// exporter. These are the directives of the upstream example:
 /// <https://github.com/open-telemetry/opentelemetry-rust/blob/20a7b2221c72336f7b7f4c06072a5715bf1dc46a/opentelemetry-otlp/examples/basic-otlp/src/main.rs#L87>
 ///
-/// Directives match targets by prefix, so `hyper` also covers `hyper_util`.
-const EXPORTER_FILTER_DIRECTIVES: &[&str] = &["hyper=off", "tonic=off", "h2=off", "reqwest=off"];
+/// The logs of the OpenTelemetry crates are printed to stderr instead (see `diagnostics`).
+///
+/// Directives match targets by prefix, so `hyper` also covers `hyper_util`, and `opentelemetry`
+/// covers `opentelemetry_sdk` and `opentelemetry-otlp`.
+const EXPORTER_FILTER_DIRECTIVES: &[&str] = &[
+    "hyper=off",
+    "tonic=off",
+    "h2=off",
+    "reqwest=off",
+    "opentelemetry=off",
+];
 
 #[derive(Debug, Clone)]
 pub(super) struct Providers {
@@ -55,8 +65,16 @@ pub struct TelemetryGuard {
 
 impl Drop for TelemetryGuard {
     fn drop(&mut self) {
+        // `shutdown` reports a flush that timed out, but not one whose export failed, so the
+        // guard flushes first: `force_flush` returns the result of the export.
+        if let Err(error) = self.providers.tracer.force_flush() {
+            eprintln!("Warning: failed to export OpenTelemetry spans: {error}");
+        }
         if let Err(error) = self.providers.tracer.shutdown() {
             eprintln!("Warning: failed to flush OpenTelemetry spans: {error}");
+        }
+        if let Err(error) = self.providers.logger.force_flush() {
+            eprintln!("Warning: failed to export OpenTelemetry logs: {error}");
         }
         if let Err(error) = self.providers.logger.shutdown() {
             eprintln!("Warning: failed to flush OpenTelemetry logs: {error}");
@@ -98,7 +116,11 @@ where
         .with_filter(build_filter().and(span_filter));
     let log_layer = OpenTelemetryTracingBridge::new(&providers.logger)
         .with_filter(build_filter().and(event_filter));
-    span_layer.and_then(log_layer)
+    // The stderr layer comes first: after the filtered span layer, its filter, rejecting every
+    // span, kept the spans from reaching the OpenTelemetry layer.
+    StderrLayer::filtered()
+        .and_then(span_layer)
+        .and_then(log_layer)
 }
 
 /// Installs a global `tracing` subscriber exporting spans and events to the receiver at

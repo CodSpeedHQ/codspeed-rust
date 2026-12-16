@@ -41,9 +41,12 @@ opentelemetry = { version = "0.33", default-features = false, features = [
     "trace",
     "logs",
 ], optional = true }
+# `internal-logs` logs the errors of the SDK and the exporter, such as a failed export, to
+# `tracing`, where the telemetry layer prints them to stderr.
 opentelemetry_sdk = { version = "0.33", default-features = false, features = [
     "trace",
     "logs",
+    "internal-logs",
 ], optional = true }
 opentelemetry-appender-tracing = { version = "0.33", default-features = false, features = [
     "experimental_metadata_attributes",
@@ -53,6 +56,7 @@ opentelemetry-otlp = { version = "0.33", default-features = false, features = [
     "logs",
     "http-proto",
     "reqwest-blocking-client",
+    "internal-logs",
 ], optional = true }
 tracing-log = { version = "0.2", default-features = false, features = [
     "log-tracer",

@@ -16,6 +16,8 @@
 //! exporting nothing.
 
 #[cfg(codspeed_telemetry)]
+mod diagnostics;
+#[cfg(codspeed_telemetry)]
 mod export;
 #[cfg(codspeed_telemetry)]
 mod monotonic;
