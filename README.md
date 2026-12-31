@@ -21,3 +21,11 @@ This mono-repo contains the integration crates for using CodSpeed in Rust:
 - [`codspeed-bencher-compat`](./crates/bencher_compat/): Bencher compatibility layer for CodSpeed
 - [`codspeed-divan-compat`](./crates/divan_compat/): Divan compatibility layer for CodSpeed
 - [`codspeed`](./crates/codspeed/): The core library used to integrate with Codspeed runners
+
+## Instruments
+
+`codspeed-rust` supports three CodSpeed instruments:
+
+- **[CPU Simulation](https://codspeed.io/docs/instruments/cpu)**: deterministic, low-variance measurements for CPU-bound code on standard CI runners.
+- **[Walltime](https://codspeed.io/docs/instruments/walltime)**: real elapsed wall-clock time on bare-metal [Macro Runners](https://codspeed.io/docs/features/macro-runners), covering I/O, database queries, network calls, and multithreading.
+- **[Memory](https://codspeed.io/docs/instruments/memory)**: native heap allocation counts and peak RSS tracking.

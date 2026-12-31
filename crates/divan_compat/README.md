@@ -10,6 +10,14 @@ Divan compatibility layer for CodSpeed
 
 </div>
 
+## Instruments
+
+`codspeed-divan-compat` supports three CodSpeed instruments:
+
+- **[CPU Simulation](https://codspeed.io/docs/instruments/cpu)**: deterministic, low-variance measurements for CPU-bound code on standard CI runners.
+- **[Walltime](https://codspeed.io/docs/instruments/walltime)**: real elapsed wall-clock time on bare-metal [Macro Runners](https://codspeed.io/docs/features/macro-runners), covering I/O, database queries, network calls, and multithreading.
+- **[Memory](https://codspeed.io/docs/instruments/memory)**: native heap allocation counts and peak RSS tracking.
+
 ## Installation
 
 ```sh
